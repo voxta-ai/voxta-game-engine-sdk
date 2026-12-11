@@ -49,6 +49,7 @@ inspector, set:
 | **Scenario ID** | An optional scenario GUID. |
 | **API Key** | Leave empty. The sample obtains and stores its own device-flow token. |
 | **Local Server Audio Output** | Leave disabled so Unity receives reply-audio URLs and plays them itself. |
+| **Local Server Audio Input** | Leave disabled. Without Unity microphone streaming, the companion then reports `audioInput: Disabled` and the server opens no microphone of its own; enabled, it reports `None` and a local server records from its own microphone. |
 
 The companion is disabled in the saved scene on purpose. The sample enables it
 only after authorization succeeds.

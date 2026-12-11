@@ -53,6 +53,7 @@ MonoBehaviour:
   characterId: 
   scenarioId: 
   localServerAudioOutput: 0
+  localServerAudioInput: 0
   visionCapture: 0
   onConnectionStateChanged:
     m_PersistentCalls:

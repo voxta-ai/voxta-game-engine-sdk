@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Without Unity microphone streaming, `VoxtaCompanion` now reports
+  `audioInput: Disabled` instead of `None`. Voxta reads `None` as "record
+  through the server", so a local server opened its own microphone for a game
+  whose microphone was off. The new **Local Server Audio Input** option
+  restores `None` for games that want the server's microphone.
+
 ## 0.1.0-beta.2
 
 - Fixed CS1705 compile errors on import in Unity 6.5 and later. Those editors

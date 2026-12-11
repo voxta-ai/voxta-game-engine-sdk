@@ -34,6 +34,8 @@ namespace Voxta.GameEngine
         [Header("Capabilities")]
         [Tooltip("Use the server's local audio output. This disables Unity playback and reports audioOutput: None.")]
         [SerializeField] private bool localServerAudioOutput;
+        [Tooltip("Use the server's local audio input when Unity microphone streaming is unavailable. Reports audioInput: None, which makes a local server record from its own microphone; otherwise audioInput: Disabled.")]
+        [SerializeField] private bool localServerAudioInput;
         [SerializeField] private VisionCaptureClientCapabilities visionCapture = VisionCaptureClientCapabilities.None;
         [Header("Events")]
         [SerializeField] private VoxtaConnectionStateUnityEvent onConnectionStateChanged = new VoxtaConnectionStateUnityEvent();
@@ -141,10 +143,11 @@ namespace Voxta.GameEngine
                 var unityPlaybackActive = speechPlayer != null && speechPlayer.IsOutputEnabled && !localServerAudioOutput;
                 var microphoneInputActive = microphone != null && microphone.IsInputEnabled;
                 ReportDiagnostic(DescribeAudioOutput(unityPlaybackActive));
-                ReportDiagnostic(microphoneInputActive ? "Unity microphone streaming is enabled; advertising audioInput: WebSocketStream." : "Unity microphone streaming is disabled or unavailable; advertising audioInput: None.");
+                var audioInput = AudioInputFor(microphoneInputActive, localServerAudioInput);
+                ReportDiagnostic(DescribeAudioInput(audioInput));
                 client = new VoxtaClient(uri, apiKey, new ClientCapabilities
                 {
-                    AudioInput = microphoneInputActive ? AudioInputClientCapabilities.WebSocketStream : AudioInputClientCapabilities.None,
+                    AudioInput = audioInput,
                     AudioOutput = unityPlaybackActive ? AudioOutputClientCapabilities.Url : AudioOutputClientCapabilities.None,
                     AcceptedAudioContentTypes = new[] { "audio/x-wav" },
                     VisionCapture = visionCapture
@@ -277,6 +280,18 @@ namespace Voxta.GameEngine
             if (speechPlayer == null) return "Unity speech playback is disabled because this companion has no enabled VoxtaSpeechPlayer component; advertising audioOutput: None.";
             if (!speechPlayer.enabled || !speechPlayer.gameObject.activeInHierarchy) return "Unity speech playback is disabled because VoxtaSpeechPlayer is disabled or its GameObject is inactive; advertising audioOutput: None.";
             return "Unity speech playback is disabled because VoxtaSpeechPlayer has no enabled AudioSource; advertising audioOutput: None.";
+        }
+        // audioInput None is not "no microphone": a local server then records from its own microphone.
+        internal static AudioInputClientCapabilities AudioInputFor(bool microphoneInputActive, bool localServerAudioInput)
+        {
+            if (microphoneInputActive) return AudioInputClientCapabilities.WebSocketStream;
+            return localServerAudioInput ? AudioInputClientCapabilities.None : AudioInputClientCapabilities.Disabled;
+        }
+        private static string DescribeAudioInput(AudioInputClientCapabilities audioInput)
+        {
+            if (audioInput == AudioInputClientCapabilities.WebSocketStream) return "Unity microphone streaming is enabled; advertising audioInput: WebSocketStream.";
+            if (audioInput == AudioInputClientCapabilities.None) return "Unity microphone streaming is disabled or unavailable; advertising audioInput: None for server-side input (Local Server Audio Input).";
+            return "Unity microphone streaming is disabled or unavailable; advertising audioInput: Disabled, so the server opens no microphone of its own.";
         }
         private void HandleError(Exception exception)
         {
