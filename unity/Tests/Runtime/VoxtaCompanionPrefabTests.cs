@@ -2,6 +2,7 @@ using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Voxta.Model.Shared;
 
 namespace Voxta.GameEngine.Tests
 {
@@ -36,8 +37,22 @@ namespace Voxta.GameEngine.Tests
             Assert.That(microphone.enabled, Is.False);
             Assert.That(audioSource.playOnAwake, Is.False);
             Assert.That(instance.GetComponent<AudioListener>(), Is.Null);
+            var localServerAudioInput = (bool)typeof(VoxtaCompanion)
+                .GetField("localServerAudioInput", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .GetValue(companion);
+            Assert.That(localServerAudioInput, Is.False);
 
             Object.Destroy(instance);
+        }
+
+        [Test]
+        public void AudioInputIsDisabledWithoutUnityMicrophoneUnlessTheServerMicrophoneIsChosen()
+        {
+            Assert.That(VoxtaCompanion.AudioInputFor(true, false), Is.EqualTo(AudioInputClientCapabilities.WebSocketStream));
+            Assert.That(VoxtaCompanion.AudioInputFor(true, true), Is.EqualTo(AudioInputClientCapabilities.WebSocketStream));
+            // None would make a local server record from its own microphone.
+            Assert.That(VoxtaCompanion.AudioInputFor(false, false), Is.EqualTo(AudioInputClientCapabilities.Disabled));
+            Assert.That(VoxtaCompanion.AudioInputFor(false, true), Is.EqualTo(AudioInputClientCapabilities.None));
         }
 
         [Test]
